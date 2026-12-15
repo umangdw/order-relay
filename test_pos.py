@@ -63,3 +63,14 @@ def test_list_orders_returns_every_order(client):
     response = client.get("/orders")
     assert response.status_code == 200
     assert len(response.json()) == 2
+
+def test_crash_after_save_then_retry_creates_one_order(client):
+    pos.chaos["fail_after_save"] = 1
+    headers = {"Idempotency-Key": "abc-123"}
+
+    first = client.post("/orders", json=ORDER, headers=headers)
+    second = client.post("/orders", json=ORDER, headers=headers)
+
+    assert first.status_code == 503
+    assert second.status_code == 200
+    assert len(pos.orders) == 1
