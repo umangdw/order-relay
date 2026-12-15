@@ -9,6 +9,8 @@ app = FastAPI(title="Fake POS")
 orders = {}
 # Remembers which idempotency key created which order.
 idempotency_keys = {}
+# A switch for testing: how many times the kitchen should crash after saving.
+chaos = {"fail_after_save": 0}
 
 
 class OrderItem(BaseModel):
@@ -51,6 +53,9 @@ def create_order(
     }
     if idempotency_key is not None:
         idempotency_keys[idempotency_key] = {"payload": payload, "order_id": order_id}
+    if chaos["fail_after_save"] > 0:
+        chaos["fail_after_save"] -= 1
+        raise HTTPException(status_code=503, detail="Kitchen crashed after saving the order")
     return orders[order_id]
 
 
@@ -64,3 +69,9 @@ def get_order(order_id: str):
 @app.get("/orders")
 def list_orders():
     return list(orders.values())
+
+
+@app.post("/chaos/{n}")
+def set_chaos(n: int):
+    chaos["fail_after_save"] = n
+    return chaos
