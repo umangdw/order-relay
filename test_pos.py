@@ -55,3 +55,11 @@ def test_order_with_zero_quantity_is_rejected(client):
     bad_order = {"table": "1", "items": [{"name": "Burger", "quantity": 0, "price_cents": 1500}]}
     response = client.post("/orders", json=bad_order)
     assert response.status_code == 422
+
+
+def test_list_orders_returns_every_order(client):
+    client.post("/orders", json=ORDER)
+    client.post("/orders", json=OTHER_ORDER)
+    response = client.get("/orders")
+    assert response.status_code == 200
+    assert len(response.json()) == 2

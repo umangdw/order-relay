@@ -59,3 +59,8 @@ def get_order(order_id: str):
     if order_id not in orders:
         raise HTTPException(status_code=404, detail="Order not found")
     return orders[order_id]
+
+
+@app.get("/orders")
+def list_orders():
+    return list(orders.values())
